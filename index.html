@@ -178,6 +178,9 @@ table.list th { color:var(--gold2); font-weight:normal; font-size:13px; }
 .divider { color:var(--muted); margin:8px 0 2px; font-size:14px; }
 
 footer.foot { text-align:center; padding:16px; font-size:14px; color:var(--muted); }
+footer.foot .doc-links { margin-top:6px; font-size:12px; opacity:.85; }
+footer.foot .doc-links a, .auth-card .agree a { color:var(--muted); text-decoration:underline; }
+.auth-card .agree { margin-top:10px; font-size:12px; color:var(--muted); line-height:1.5; }
 footer.foot b { color:var(--gold); font-family:"PT Serif", Georgia, serif; font-weight:normal; font-size:16px; }
 .toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#111; color:#fff; border:1px solid var(--gold2); padding:10px 16px; border-radius:12px; z-index:100; font-size:14px; }
 
@@ -264,7 +267,7 @@ const I18N = {
     checkEmail:"Аккаунт создан. Подтвердите email по ссылке в письме и войдите.", regOk:"Регистрация завершена.",
     fillAll:"Заполните все поля.", pwShort:"Пароль — минимум 6 символов.", pwMismatch:"Пароли не совпадают.",
     badPhone:"Телефон в формате +77001234567.", wrongLogin:"Неверный email или пароль.", linkSent:"Ссылка отправлена на почту.",
-    footer:"Все права защищены", notMember:"Вы не зарегистрированы.", loginTitle:"Вход в платформу", or:"или", registerBtn:"Зарегистрироваться"
+    footer:"Все права защищены", docOffer:"Публичная оферта", docPrivacy:"Политика конфиденциальности", docTerms:"Отказ от ответственности", regAgree:"Нажимая «Создать аккаунт», вы принимаете условия документов:", notMember:"Вы не зарегистрированы.", loginTitle:"Вход в платформу", or:"или", registerBtn:"Зарегистрироваться"
   },
   kz: {
     login:"Кіру", register:"Тіркелу", email:"Email", password:"Құпиясөз", password2:"Құпиясөзді қайталаңыз",
@@ -306,7 +309,7 @@ const I18N = {
     checkEmail:"Аккаунт ашылды. Хаттағы сілтеме арқылы email-ді растап, кіріңіз.", regOk:"Тіркелу аяқталды.",
     fillAll:"Барлық жолды толтырыңыз.", pwShort:"Құпиясөз кемінде 6 таңба.", pwMismatch:"Құпиясөздер сәйкес емес.",
     badPhone:"Телефон +77001234567 форматында.", wrongLogin:"Email немесе құпиясөз қате.", linkSent:"Сілтеме поштаға жіберілді.",
-    footer:"Барлық құқықтар қорғалған", notMember:"Сіз тіркелмегенсіз.", loginTitle:"Платформаға кіру", or:"немесе", registerBtn:"Тіркелу"
+    footer:"Барлық құқықтар қорғалған", docOffer:"Жария оферта", docPrivacy:"Құпиялылық саясаты", docTerms:"Жауапкершіліктен бас тарту", regAgree:"«Аккаунт ашу» батырмасын басу арқылы сіз келесі құжаттардың талаптарын қабылдайсыз:", notMember:"Сіз тіркелмегенсіз.", loginTitle:"Платформаға кіру", or:"немесе", registerBtn:"Тіркелу"
   }
 };
 
@@ -345,7 +348,10 @@ function logoHtml(){
 }
 function footerHtml(){
   const site = CONFIG.site ? ` · <a href="https://${esc(CONFIG.site)}" target="_blank" rel="noopener">${esc(CONFIG.site)}</a>` : "";
-  return `<footer class="foot"><b>${esc(CONFIG.name[S.lang])}</b>${site}<br>© ${new Date().getFullYear()} · ${t("footer")}</footer>`;
+  return `<footer class="foot"><b>${esc(CONFIG.name[S.lang])}</b>${site}<br>© ${new Date().getFullYear()} · ${t("footer")}<div class="doc-links">${docLinks()}</div></footer>`;
+}
+function docLinks(){
+  return `<a href="documents.html#offer" target="_blank" rel="noopener">${t("docOffer")}</a> · <a href="documents.html#privacy" target="_blank" rel="noopener">${t("docPrivacy")}</a> · <a href="documents.html#terms" target="_blank" rel="noopener">${t("docTerms")}</a>`;
 }
 
 /* =========================================================
@@ -371,6 +377,7 @@ function renderAuth(){
     <input id="rPass" type="password" placeholder="${t("password")}" autocomplete="new-password"><input id="rPass2" type="password" placeholder="${t("password2")}" autocomplete="new-password"></div>
     <input id="rCode" style="text-transform:uppercase" maxlength="8" placeholder="${t("teacherCodeOpt")}">
     <button class="btn" onclick="doRegister()">${t("createAcc")}</button>
+    <div class="agree">${t("regAgree")} ${docLinks()}</div>
     <div class="msg" id="aMsg"></div>
     <button class="linkbtn" onclick="authView='login';renderAuth()">${t("haveAccount")}</button>`; }
   else inner = `
