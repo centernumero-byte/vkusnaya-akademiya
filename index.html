@@ -251,7 +251,7 @@ const I18N = {
     yourCode:"Ваш код учителя", codeHint:"Передайте этот код ученикам — при регистрации они вводят его и попадают в ваш список.",
     enterCode:"Код вашего учителя", attach:"Привязать", teacherLinked:"Вы привязаны к учителю", codeNotFound:"Учитель с таким кодом не найден.",
     accessHow:"Доступ открывает администратор или ваш учитель после оплаты. Если вы уже оплатили — напишите им.",
-    users:"Пользователи", name:"Имя", role:"Тариф", access:"Доступ", actions:"Действия", give:"Открыть", close:"Закрыть",
+    users:"Пользователи", name:"Имя", role:"Тариф", access:"Доступ", actions:"Действия", give:"Открыть", termLbl:"Срок", m1:"1 месяц", m3:"3 месяца", m6:"6 месяцев", m12:"12 месяцев", customDate:"Своя дата", yourTerm:"Срок доступа", close:"Закрыть",
     untilDate:"До даты", forever:"Бессрочно", saved:"Сохранено", error:"Ошибка", noStudents:"Пока нет учеников.",
     recipesAdm:"Рецепты", servingAdm:"Сервировка", productsAdm:"Продукты", sectionsAdm:"Разделы",
     newRecipe:"+ Новый рецепт", edit:"Изменить", del:"Удалить", save:"Сохранить", cancel:"Отмена",
@@ -293,7 +293,7 @@ const I18N = {
     yourCode:"Сіздің ұстаз кодыңыз", codeHint:"Бұл кодты шәкірттеріңізге беріңіз — тіркелгенде оны енгізіп, сіздің тізіміңізге түседі.",
     enterCode:"Ұстазыңыздың коды", attach:"Байланыстыру", teacherLinked:"Сіз ұстазға байланыстырылдыңыз", codeNotFound:"Мұндай кодпен ұстаз табылмады.",
     accessHow:"Төлемнен кейін қолжетімділікті әкімші немесе ұстазыңыз ашады. Төлеген болсаңыз — оларға жазыңыз.",
-    users:"Пайдаланушылар", name:"Аты-жөні", role:"Тариф", access:"Қолжетімділік", actions:"Әрекет", give:"Ашу", close:"Жабу",
+    users:"Пайдаланушылар", name:"Аты-жөні", role:"Тариф", access:"Қолжетімділік", actions:"Әрекет", give:"Ашу", termLbl:"Мерзімі", m1:"1 ай", m3:"3 ай", m6:"6 ай", m12:"12 ай", customDate:"Өз күніңіз", yourTerm:"Қолжетімділік мерзімі", close:"Жабу",
     untilDate:"Күнге дейін", forever:"Мерзімсіз", saved:"Сақталды", error:"Қате", noStudents:"Әзірге шәкірт жоқ.",
     recipesAdm:"Рецепттер", servingAdm:"Безендіру", productsAdm:"Өнімдер", sectionsAdm:"Бөлімдер",
     newRecipe:"+ Жаңа рецепт", edit:"Өзгерту", del:"Жою", save:"Сақтау", cancel:"Болдырмау",
@@ -700,12 +700,13 @@ async function renderAccess(m){
   const role = S.isAdmin ? "roleAdmin" : S.member.kitchen_role === "teacher" ? "roleTeacher" : "roleStudent";
   const { data:periods } = await sb.from("kitchen_access_periods").select("*").eq("profile_id", S.user.id).eq("status","active").order("created_at",{ascending:false}).limit(1);
   const p = periods && periods[0];
-  let status = S.hasAccess ? `<span class="badge ok">${t("active")}</span>` : `<span class="badge no">${t("inactive")}</span>`;
-  if (S.hasAccess && p) status += p.is_unlimited ? ` ${t("unlimited")}` : (p.ends_at ? ` ${t("until")} ${new Date(new Date(p.ends_at).getTime()-1).toLocaleDateString("ru-RU")}` : "");
+  const status = S.hasAccess ? `<span class="badge ok">${t("active")}</span>` : `<span class="badge no">${t("inactive")}</span>`;
+  const term = S.isAdmin ? t("unlimited") : (p ? periodText(p.starts_at, p.ends_at, p.is_unlimited) : "—");
   const code = S.user.id.slice(0,8).toUpperCase();
   m.innerHTML = `<div class="card" style="max-width:640px"><h2>${t("accessTitle")}</h2>
     <p><b>${t("yourRole")}:</b> ${t(role)}</p>
     <p><b>${t("yourStatus")}:</b> ${status}</p>
+    ${S.hasAccess || S.isAdmin ? `<p><b>${t("yourTerm")}:</b> ${esc(term)}</p>` : ""}
     ${S.member.kitchen_role === "teacher" ? `<p style="margin-top:18px"><b>${t("yourCode")}:</b></p><div class="code">${code}</div><p class="muted">${t("codeHint")}</p>` : ""}
     ${S.member.kitchen_role === "student" && !S.isAdmin ? (S.member.teacher_id ? `<p>✅ ${t("teacherLinked")}</p>` : `
       <label class="f">${t("enterCode")}</label><div class="row"><input id="tCode" maxlength="8" style="max-width:200px;text-transform:uppercase">
@@ -731,18 +732,31 @@ async function renderUsers(m, admin){
   target.innerHTML = `<div class="card table-wrap"><table class="list">
     <tr><th>${t("name")}</th><th>${t("phone")} / ${t("email")}</th>${admin ? `<th>${t("role")}</th>` : ""}<th>${t("access")}</th><th>${t("actions")}</th></tr>
     ${data.map(u => {
-      const acc = u.has_access ? `<span class="badge ok">${u.access_unlimited ? t("unlimited") : t("until") + " " + new Date(new Date(u.access_until).getTime()-1).toLocaleDateString("ru-RU")}</span>` : `<span class="badge no">${t("inactive")}</span>`;
+      const acc = u.has_access ? `<span class="badge ok">${t("active")}</span><br><span class="muted" style="font-size:13px">${esc(periodText(u.access_from, u.access_until, u.access_unlimited))}</span>` : `<span class="badge no">${t("inactive")}</span>`;
       return `<tr><td><b>${esc(u.last_name)} ${esc(u.first_name)}</b></td><td>${esc(u.phone||"")}<br><span class="muted">${esc(u.email||"")}</span></td>
       ${admin ? `<td><select onchange="setRole('${u.id}',this.value)" style="min-width:110px"><option value="student" ${u.kitchen_role==='student'?'selected':''}>${t("roleStudent")}</option><option value="teacher" ${u.kitchen_role==='teacher'?'selected':''}>${t("roleTeacher")}</option></select></td>` : ""}
       <td>${acc}</td>
-      <td><div class="row" style="flex-wrap:nowrap"><input type="date" id="d_${u.id}" value="${def}" style="width:150px">
-        <button class="btn small" onclick="setAccess('${u.id}',false,${admin})">${t("give")}</button>
-        <button class="btn small ghost" onclick="setAccess('${u.id}',true,${admin})">${t("forever")}</button>
+      <td><div class="row" style="flex-wrap:nowrap"><select id="t_${u.id}" style="width:140px" onchange="$('d_${u.id}').style.display=this.value==='date'?'':'none'">
+          <option value="forever" selected>${t("forever")}</option><option value="1">${t("m1")}</option><option value="3">${t("m3")}</option>
+          <option value="6">${t("m6")}</option><option value="12">${t("m12")}</option><option value="date">${t("customDate")}</option></select>
+        <input type="date" id="d_${u.id}" value="${def}" style="width:150px;display:none">
+        <button class="btn small" onclick="setAccess('${u.id}',${admin})">${t("give")}</button>
         <button class="btn small danger" onclick="closeAccess('${u.id}',${admin})">${t("close")}</button></div></td></tr>`;
     }).join("")}</table></div>`;
 }
-async function setAccess(id, unlimited, admin){
-  const d = $("d_" + id).value;
+function periodText(from, until, unlimited){
+  const f = d => new Date(d).toLocaleDateString("ru-RU");
+  const start = from ? f(from) : "";
+  if (unlimited || !until) return S.lang === "kz" ? (start ? start + " бастап — " : "") + t("unlimited") : (start ? "с " + start + " — " : "") + t("unlimited");
+  const end = new Date(new Date(until).getTime() - 1).toLocaleDateString("ru-RU", { timeZone:"UTC" });
+  return S.lang === "kz" ? (start ? start + " – " : "") + end : (start ? "с " + start + " " : "") + "по " + end;
+}
+async function setAccess(id, admin){
+  const term = $("t_" + id).value;
+  const unlimited = term === "forever";
+  let d = $("d_" + id).value;
+  if (!unlimited && term !== "date") { const x = new Date(); x.setMonth(x.getMonth() + Number(term)); x.setDate(x.getDate() - 1); d = x.getFullYear() + "-" + String(x.getMonth()+1).padStart(2,"0") + "-" + String(x.getDate()).padStart(2,"0"); }
+  if (!unlimited && !d) return toast(t("fillAll"));
   const { data } = await sb.rpc("kitchen_set_access", { p_user:id, p_until: unlimited ? null : d, p_unlimited: unlimited });
   toast(data === "ok" ? t("saved") : t("error")); admin ? renderUsers(null, true) : renderUsers($("main"), false);
 }
