@@ -245,7 +245,7 @@ const I18N = {
     enter:"Войти", noAccount:"Нет аккаунта? Зарегистрироваться", haveAccount:"← Вернуться ко входу",
     forgot:"Забыли пароль?", sendLink:"Отправить ссылку", resetTitle:"Восстановление пароля",
     lastName:"Фамилия", firstName:"Имя", phone:"Телефон", teacherCodeOpt:"Код учителя (если есть)",
-    createAcc:"Создать аккаунт", logout:"Выйти",
+    createAcc:"Создать аккаунт", logout:"Выйти", installApp:"Установить приложение", installHow:"На iPhone/iPad: откройте сайт в Safari, нажмите кнопку «Поделиться» (квадрат со стрелкой) и выберите «На экран «Домой»». На компьютере: в Chrome или Edge нажмите значок установки в адресной строке.", installDone:"Приложение уже установлено на этом устройстве.",
     tabCuisines:"Кухни мира", tabPP:"ПП и здоровое питание", tabVeg:"Вегетарианские", tabBake:"Выпечка и хлеб", tabDessert:"Торты и десерты", tabDrinks:"Напитки", tabSauces:"Соусы и заготовки", tabKids:"Детское меню", tabServing:"Сервировка",
     tabFav:"Избранное", tabBMI:"ИМТ", tabKBJU:"КБЖУ", tabAccess:"Доступ", tabStudents:"Мои ученики", tabAdmin:"Админ",
     noAccessTitle:"Доступ пока закрыт", noAccessText:"Чтобы открыть рецепты, перейдите в раздел «Доступ».",
@@ -287,7 +287,7 @@ const I18N = {
     enter:"Кіру", noAccount:"Аккаунт жоқ па? Тіркелу", haveAccount:"← Кіруге оралу",
     forgot:"Құпиясөзді ұмыттыңыз ба?", sendLink:"Сілтеме жіберу", resetTitle:"Құпиясөзді қалпына келтіру",
     lastName:"Тегі", firstName:"Аты", phone:"Телефон", teacherCodeOpt:"Ұстаз коды (бар болса)",
-    createAcc:"Аккаунт ашу", logout:"Шығу",
+    createAcc:"Аккаунт ашу", logout:"Шығу", installApp:"Қосымшаны орнату", installHow:"iPhone/iPad-та: сайтты Safari-де ашып, «Бөлісу» батырмасын (жебелі шаршы) басыңыз да, «Басты экранға» тармағын таңдаңыз. Компьютерде: Chrome немесе Edge мекенжай жолындағы орнату белгісін басыңыз.", installDone:"Қосымша осы құрылғыда орнатылған.",
     tabCuisines:"Әлем асханасы", tabPP:"Дұрыс тамақтану", tabVeg:"Вегетариандық", tabBake:"Нан және тоқаш", tabDessert:"Торттар мен десерттер", tabDrinks:"Сусындар", tabSauces:"Тұздықтар мен қыстық дайындама", tabKids:"Балалар мәзірі", tabServing:"Дастарқан безендіру",
     tabFav:"Таңдаулылар", tabBMI:"ДСИ", tabKBJU:"КАМК", tabAccess:"Қолжетімділік", tabStudents:"Шәкірттерім", tabAdmin:"Әкімші",
     noAccessTitle:"Қолжетімділік әзірге жабық", noAccessText:"Рецепттерді ашу үшін «Қолжетімділік» бөліміне өтіңіз.",
@@ -482,6 +482,7 @@ function renderApp(){
       <div class="side-head">${logoHtml()}
         <button class="burger" onclick="$('sidebar').classList.toggle('open')">☰</button></div>
       <div class="nav">${tabsList().map(x => x ? `<button class="nav-item ${S.tab===x[0]?'active':''}" onclick="go('${x[0]}')"><span class="nav-icon">${TAB_ICONS[x[0]]}</span> ${t(x[1])}</button>` : `<div class="nav-sep"></div>`).join("")}
+        <button class="nav-item" onclick="installApp()"><span class="nav-icon">📲</span> ${t("installApp")}</button>
         <button class="nav-item logout" onclick="doLogout()"><span class="nav-icon">🚪</span> ${t("logout")}</button></div>
     </aside>
     <section class="main">
@@ -986,6 +987,17 @@ boot();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(e => console.error("Service Worker:", e)); });
+}
+
+/* ========= Установка приложения на телефон и компьютер ========= */
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
+window.addEventListener("appinstalled", () => { installEvt = null; });
+async function installApp(){
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  if (standalone) return alert(t("installDone"));
+  if (installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch(e){} installEvt = null; return; }
+  alert(t("installHow"));
 }
 </script>
 </body>
