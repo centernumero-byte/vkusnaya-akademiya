@@ -279,7 +279,7 @@ const I18N = {
     noServing:"Статей о сервировке пока нет.", loading:"Загрузка…", search:"Поиск рецепта…",
     checkEmail:"Аккаунт создан. Подтвердите email по ссылке в письме и войдите.", regOk:"Регистрация завершена.",
     fillAll:"Заполните все поля.", pwShort:"Пароль — минимум 6 символов.", pwMismatch:"Пароли не совпадают.",
-    badPhone:"Телефон в формате +77001234567.", wrongLogin:"Неверный email или пароль.", linkSent:"Ссылка отправлена на почту.",
+    badPhone:"Телефон в формате +77001234567.", wrongLogin:"Неверный email или пароль.", notConfirmed:"Почта ещё не подтверждена. Откройте письмо от BN Center (проверьте папку «Спам») и нажмите ссылку подтверждения, затем войдите снова.", linkSent:"Ссылка отправлена на почту.",
     footer:"Все права защищены", docOffer:"Публичная оферта", docPrivacy:"Политика конфиденциальности", docTerms:"Отказ от ответственности", regAgree:"Нажимая «Создать аккаунт», вы принимаете условия документов:", notMember:"Вы не зарегистрированы.", loginTitle:"Вход в платформу", or:"или", registerBtn:"Зарегистрироваться"
   },
   kz: {
@@ -321,7 +321,7 @@ const I18N = {
     noServing:"Дастарқан безендіру туралы мақала әзірге жоқ.", loading:"Жүктелуде…", search:"Рецепт іздеу…",
     checkEmail:"Аккаунт ашылды. Хаттағы сілтеме арқылы email-ді растап, кіріңіз.", regOk:"Тіркелу аяқталды.",
     fillAll:"Барлық жолды толтырыңыз.", pwShort:"Құпиясөз кемінде 6 таңба.", pwMismatch:"Құпиясөздер сәйкес емес.",
-    badPhone:"Телефон +77001234567 форматында.", wrongLogin:"Email немесе құпиясөз қате.", linkSent:"Сілтеме поштаға жіберілді.",
+    badPhone:"Телефон +77001234567 форматында.", wrongLogin:"Email немесе құпиясөз қате.", notConfirmed:"Пошта әлі расталмаған. BN Center жіберген хатты ашып («Спам» папкасын да тексеріңіз), растау сілтемесін басыңыз, содан кейін қайта кіріңіз.", linkSent:"Сілтеме поштаға жіберілді.",
     footer:"Барлық құқықтар қорғалған", docOffer:"Жария оферта", docPrivacy:"Құпиялылық саясаты", docTerms:"Жауапкершіліктен бас тарту", regAgree:"«Аккаунт ашу» батырмасын басу арқылы сіз келесі құжаттардың талаптарын қабылдайсыз:", notMember:"Сіз тіркелмегенсіз.", loginTitle:"Платформаға кіру", or:"немесе", registerBtn:"Тіркелу"
   }
 };
@@ -409,7 +409,7 @@ async function doLogin(){
   const email = $("lEmail").value.trim().toLowerCase(), password = $("lPass").value;
   if (!email || !password) return aMsg(t("fillAll"));
   const { error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) return aMsg(t("wrongLogin"));
+  if (error) return aMsg(t((error.code === "email_not_confirmed" || /not confirmed/i.test(error.message || "")) ? "notConfirmed" : "wrongLogin"));
   await boot();
 }
 async function doRegister(){
