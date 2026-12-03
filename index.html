@@ -106,6 +106,11 @@ label.f { display:block; font-size:13px; color:var(--muted); margin:12px 0 5px; 
   background:linear-gradient(145deg, var(--card1), var(--card2)); box-shadow:0 10px 30px rgba(0,0,0,.18); transition:transform .2s; }
 .rcard:hover { transform:translateY(-3px); }
 .rcard .ph { aspect-ratio:4/3; background:rgba(0,0,0,.18) center/cover no-repeat; display:flex; align-items:center; justify-content:center; font-size:46px; }
+.rcard .ph.empty-ph { container-type:inline-size; background:radial-gradient(circle at 50% 45%, var(--glow), transparent 62%), radial-gradient(circle at 20% 15%, rgba(255,255,255,.05), transparent 35%), rgba(0,0,0,.18); }
+.rcard .plate { width:46%; aspect-ratio:1; max-width:150px; border-radius:50%; border:2px solid var(--gold2); display:flex; align-items:center; justify-content:center;
+  font-size:min(80px, 27cqw); background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.14), rgba(0,0,0,.25) 70%);
+  box-shadow:0 0 0 7px rgba(255,255,255,.04), 0 0 0 8px var(--line-soft), 0 10px 30px rgba(0,0,0,.35), 0 0 40px var(--glow); transition:transform .3s; }
+.rcard:hover .plate { transform:scale(1.06) rotate(-4deg); }
 .rcard .body { padding:13px 15px 15px; }
 .rcard .title { font-family:"PT Serif", Georgia, serif; color:var(--gold); font-size:18px; margin-bottom:6px; }
 .meta { display:flex; gap:12px; flex-wrap:wrap; font-size:13px; color:var(--muted); }
@@ -518,6 +523,7 @@ function kcalPerPortion(r){
   (r.kitchen_recipe_ingredients || []).forEach(i => { const p = pm[i.product_id]; if (p && i.grams) k += p.kcal * i.grams / 100; });
   return k / (r.servings || 1);
 }
+function dishIcon(r){ return CONFIG.logoSymbol; }
 function recipeCards(list){
   if (!list.length) return `<div class="empty">${t("noRecipes")}</div>`;
   const q = S.search.trim().toLowerCase();
@@ -527,7 +533,7 @@ function recipeCards(list){
     S.recipesCache[r.id] = r;
     const k = kcalPerPortion(r);
     return `<div class="rcard" onclick="openRecipe('${r.id}')">
-      <div class="ph" style="${r.photo_url ? `background-image:url('${esc(r.photo_url)}')` : ""}">${r.photo_url ? "" : "🍲"}</div>
+      <div class="ph ${r.photo_url ? "" : "empty-ph"}" style="${r.photo_url ? `background-image:url('${esc(r.photo_url)}')` : ""}">${r.photo_url ? "" : `<div class="plate">${dishIcon(r)}</div>`}</div>
       <button class="heart" onclick="event.stopPropagation();toggleFav('${r.id}')">${S.favs.has(r.id) ? "❤️" : "🤍"}</button>
       <div class="body"><div class="title">${esc(L(r,"title"))}${r.is_published ? "" : ` <span class="badge">${t("draft")}</span>`}</div>
       <div class="meta">${r.time_min ? `<span>⏱ ${r.time_min} ${t("min")}</span>` : ""}${k ? `<span>🔥 ${fmt(k)} ${t("kcal")}</span>` : ""}</div></div></div>`;
