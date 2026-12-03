@@ -68,12 +68,11 @@ footer { text-align:center; font-size:13px; color:var(--muted); padding:18px; }
 <script>
 /* ===== Реквизиты (заполняются один раз) ===== */
 const REQ = {
-  ip_ru: "ИП «Центр саморазвития Бибигуль Нарманбетовой»",
-  ip_kz: "«Бибігүл Нарманбетованың өзін-өзі дамыту орталығы» ЖК",
-  iin: '<span class="fill">[ИИН]</span>',
-  addr_ru: '<span class="fill">[адрес регистрации ИП]</span>',
-  addr_kz: '<span class="fill">[ЖК тіркелген мекенжайы]</span>',
-  phone: '<span class="fill">[телефон]</span>',
+  ip_ru: "ИП «Саморазвитие»",
+  ip_kz: "«Саморазвитие» ЖК",
+  iin: "890124400183",
+  addr_ru: "г. Алматы, Абая, 30Б",
+  addr_kz: "Алматы қ., Абай, 30Б",
   email: "bncenterkz@gmail.com",
   site: "cook.bncenter.kz",
   date_ru: "2 декабря 2026 г.",
@@ -88,8 +87,8 @@ const UI = {
 
 function reqBlock(l){
   return l === "ru"
-  ? `<div class="req"><b>Реквизиты Исполнителя</b><br>${R.ip_ru}<br>ИИН: ${R.iin}<br>Адрес: ${R.addr_ru}<br>Телефон: ${R.phone}<br>E-mail: <a href="mailto:${R.email}">${R.email}</a><br>Сайт: https://${R.site}</div>`
-  : `<div class="req"><b>Орындаушының деректемелері</b><br>${R.ip_kz}<br>ЖСН: ${R.iin}<br>Мекенжайы: ${R.addr_kz}<br>Телефон: ${R.phone}<br>E-mail: <a href="mailto:${R.email}">${R.email}</a><br>Сайт: https://${R.site}</div>`;
+  ? `<div class="req"><b>Реквизиты Исполнителя</b><br>${R.ip_ru}<br>ИИН: ${R.iin}<br>Адрес: ${R.addr_ru}<br>E-mail: <a href="mailto:${R.email}">${R.email}</a><br>Сайт: https://${R.site}</div>`
+  : `<div class="req"><b>Орындаушының деректемелері</b><br>${R.ip_kz}<br>ЖСН: ${R.iin}<br>Мекенжайы: ${R.addr_kz}<br>E-mail: <a href="mailto:${R.email}">${R.email}</a><br>Сайт: https://${R.site}</div>`;
 }
 
 const DOCS = {
