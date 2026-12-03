@@ -264,7 +264,7 @@ const I18N = {
     yourCode:"Ваш код учителя", codeHint:"Передайте этот код ученикам — при регистрации они вводят его и попадают в ваш список.",
     enterCode:"Код вашего учителя", attach:"Привязать", teacherLinked:"Вы привязаны к учителю", codeNotFound:"Учитель с таким кодом не найден.",
     accessHow:"Доступ открывает администратор или ваш учитель после оплаты. Если вы уже оплатили — напишите им.",
-    users:"Пользователи", name:"Имя", role:"Тариф", access:"Доступ", actions:"Действия", give:"Открыть", termLbl:"Срок", m1:"1 месяц", m3:"3 месяца", m6:"6 месяцев", m12:"12 месяцев", customDate:"Своя дата", yourTerm:"Срок доступа", close:"Закрыть",
+    users:"Пользователи", name:"Имя", role:"Тариф", access:"Доступ", actions:"Действия", give:"Открыть", regDate:"Регистрация", closedAt:"закрыт", endedAt:"закончился", almaty:"время Алматы", termLbl:"Срок", m1:"1 месяц", m3:"3 месяца", m6:"6 месяцев", m12:"12 месяцев", customDate:"Своя дата", yourTerm:"Срок доступа", close:"Закрыть",
     untilDate:"До даты", forever:"Бессрочно", saved:"Сохранено", error:"Ошибка", noStudents:"Пока нет учеников.",
     recipesAdm:"Рецепты", servingAdm:"Сервировка", productsAdm:"Продукты", sectionsAdm:"Разделы",
     newRecipe:"+ Новый рецепт", edit:"Изменить", del:"Удалить", save:"Сохранить", cancel:"Отмена",
@@ -306,7 +306,7 @@ const I18N = {
     yourCode:"Сіздің ұстаз кодыңыз", codeHint:"Бұл кодты шәкірттеріңізге беріңіз — тіркелгенде оны енгізіп, сіздің тізіміңізге түседі.",
     enterCode:"Ұстазыңыздың коды", attach:"Байланыстыру", teacherLinked:"Сіз ұстазға байланыстырылдыңыз", codeNotFound:"Мұндай кодпен ұстаз табылмады.",
     accessHow:"Төлемнен кейін қолжетімділікті әкімші немесе ұстазыңыз ашады. Төлеген болсаңыз — оларға жазыңыз.",
-    users:"Пайдаланушылар", name:"Аты-жөні", role:"Тариф", access:"Қолжетімділік", actions:"Әрекет", give:"Ашу", termLbl:"Мерзімі", m1:"1 ай", m3:"3 ай", m6:"6 ай", m12:"12 ай", customDate:"Өз күніңіз", yourTerm:"Қолжетімділік мерзімі", close:"Жабу",
+    users:"Пайдаланушылар", name:"Аты-жөні", role:"Тариф", access:"Қолжетімділік", actions:"Әрекет", give:"Ашу", regDate:"Тіркелген", closedAt:"жабылды", endedAt:"аяқталды", almaty:"Алматы уақыты", termLbl:"Мерзімі", m1:"1 ай", m3:"3 ай", m6:"6 ай", m12:"12 ай", customDate:"Өз күніңіз", yourTerm:"Қолжетімділік мерзімі", close:"Жабу",
     untilDate:"Күнге дейін", forever:"Мерзімсіз", saved:"Сақталды", error:"Қате", noStudents:"Әзірге шәкірт жоқ.",
     recipesAdm:"Рецепттер", servingAdm:"Безендіру", productsAdm:"Өнімдер", sectionsAdm:"Бөлімдер",
     newRecipe:"+ Жаңа рецепт", edit:"Өзгерту", del:"Жою", save:"Сақтау", cancel:"Болдырмау",
@@ -744,10 +744,11 @@ async function renderUsers(m, admin){
   const today = new Date(); today.setMonth(today.getMonth()+1);
   const def = today.toISOString().slice(0,10);
   target.innerHTML = `<div class="card table-wrap"><table class="list">
-    <tr><th>${t("name")}</th><th>${t("phone")} / ${t("email")}</th>${admin ? `<th>${t("role")}</th>` : ""}<th>${t("access")}</th><th>${t("actions")}</th></tr>
+    <tr><th>${t("name")}</th><th>${t("phone")} / ${t("email")}</th><th>${t("regDate")}<br><span class="muted" style="font-weight:normal;font-size:12px">${t("almaty")}</span></th>${admin ? `<th>${t("role")}</th>` : ""}<th>${t("access")}</th><th>${t("actions")}</th></tr>
     ${data.map(u => {
-      const acc = u.has_access ? `<span class="badge ok">${t("active")}</span><br><span class="muted" style="font-size:13px">${esc(periodText(u.access_from, u.access_until, u.access_unlimited))}</span>` : `<span class="badge no">${t("inactive")}</span>`;
-      return `<tr><td><b>${esc(u.last_name)} ${esc(u.first_name)}</b></td><td>${esc(u.phone||"")}<br><span class="muted">${esc(u.email||"")}</span></td>
+      const ended = !u.has_access && u.access_until ? `${t("endedAt")} ${new Date(new Date(u.access_until).getTime()-1).toLocaleDateString("ru-RU",{timeZone:"UTC"})}` : (!u.has_access && u.access_closed_at ? `${t("closedAt")} ${fmtDT(u.access_closed_at)}` : "");
+      const acc = u.has_access ? `<span class="badge ok">${t("active")}</span><br><span class="muted" style="font-size:13px">${esc(periodText(u.access_from, u.access_until, u.access_unlimited))}</span>` : `<span class="badge no">${t("inactive")}</span>${ended ? `<br><span class="muted" style="font-size:13px">${esc(ended)}</span>` : ""}`;
+      return `<tr><td><b>${esc(u.last_name)} ${esc(u.first_name)}</b></td><td>${esc(u.phone||"")}<br><span class="muted">${esc(u.email||"")}</span></td><td style="white-space:nowrap">${esc(fmtDT(u.created_at))}</td>
       ${admin ? `<td><select onchange="setRole('${u.id}',this.value)" style="min-width:110px"><option value="student" ${u.kitchen_role==='student'?'selected':''}>${t("roleStudent")}</option><option value="teacher" ${u.kitchen_role==='teacher'?'selected':''}>${t("roleTeacher")}</option></select></td>` : ""}
       <td>${acc}</td>
       <td><div class="row" style="flex-wrap:nowrap"><select id="t_${u.id}" style="width:140px" onchange="$('d_${u.id}').style.display=this.value==='date'?'':'none'">
@@ -758,8 +759,15 @@ async function renderUsers(m, admin){
         <button class="btn small danger" onclick="closeAccess('${u.id}',${admin})">${t("close")}</button></div></td></tr>`;
     }).join("")}</table></div>`;
 }
+// дата и время по Алматы (UTC+5)
+function fmtDT(d){
+  if (!d) return "";
+  const x = new Date(new Date(d).getTime() + 5 * 3600e3);
+  const p = n => String(n).padStart(2, "0");
+  return `${p(x.getUTCDate())}.${p(x.getUTCMonth()+1)}.${x.getUTCFullYear()} ${p(x.getUTCHours())}:${p(x.getUTCMinutes())}`;
+}
 function periodText(from, until, unlimited){
-  const f = d => new Date(d).toLocaleDateString("ru-RU");
+  const f = d => fmtDT(d);
   const start = from ? f(from) : "";
   if (unlimited || !until) return S.lang === "kz" ? (start ? start + " бастап — " : "") + t("unlimited") : (start ? "с " + start + " — " : "") + t("unlimited");
   const end = new Date(new Date(until).getTime() - 1).toLocaleDateString("ru-RU", { timeZone:"UTC" });
@@ -783,9 +791,9 @@ async function setRole(id, role){ const { data } = await sb.rpc("kitchen_set_rol
 /* =========================================================
    АДМИН-ПАНЕЛЬ
    ========================================================= */
-let admTab = "recipes";
+let admTab = "users";
 function renderAdmin(m){
-  const tabs = [["recipes","recipesAdm"],["serving","servingAdm"],["products","productsAdm"],["sections","sectionsAdm"],["users","users"]];
+  const tabs = [["users","users"],["recipes","recipesAdm"],["serving","servingAdm"],["products","productsAdm"],["sections","sectionsAdm"]];
   m.innerHTML = `<div class="subtabs">${tabs.map(([k,l]) => `<button class="chip ${admTab===k?'on':''}" onclick="admTab='${k}';renderAdmin($('main'))">${t(l)}</button>`).join("")}</div><div id="admBody"></div>`;
   if (admTab === "recipes") admRecipes();
   if (admTab === "serving") admServing();
