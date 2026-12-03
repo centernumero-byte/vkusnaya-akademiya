@@ -249,7 +249,7 @@ const I18N = {
     tabCuisines:"Кухни мира", tabPP:"ПП и здоровое питание", tabVeg:"Вегетарианские", tabBake:"Выпечка и хлеб", tabDessert:"Торты и десерты", tabDrinks:"Напитки", tabSauces:"Соусы и заготовки", tabKids:"Детское меню", tabServing:"Сервировка",
     tabFav:"Избранное", tabBMI:"ИМТ", tabKBJU:"КБЖУ", tabAccess:"Доступ", tabStudents:"Мои ученики", tabAdmin:"Админ",
     noAccessTitle:"Доступ пока закрыт", noAccessText:"Чтобы открыть рецепты, перейдите в раздел «Доступ».",
-    goAccess:"Перейти в «Доступ»", noRecipes:"Рецептов в этом разделе пока нет.", sessionLost:"Сеанс входа прервался. Войдите снова со своим email и паролем — рецепты откроются.", noFav:"В избранном пока пусто. Нажмите ♡ на рецепте, чтобы сохранить его.",
+    goAccess:"Перейти в «Доступ»", noRecipes:"Рецептов в этом разделе пока нет.", mailNotConfirmed:"Почта не подтверждена", confirmMail:"Подтвердить почту", mailConfirmedOk:"Почта подтверждена — теперь человек может войти.", sessionLost:"Сеанс входа прервался. Войдите снова со своим email и паролем — рецепты откроются.", noFav:"В избранном пока пусто. Нажмите ♡ на рецепте, чтобы сохранить его.",
     min:"мин", kcal:"ккал", perPortion:"на порцию", portions:"Порций", ingredients:"Ингредиенты", steps:"Приготовление",
     total:"всего", protein:"Белки", fat:"Жиры", carbs:"Углеводы", calories:"Калории", source:"Источник рецепта",
     back:"← Назад", g:"г", toTaste:"по вкусу",
@@ -291,7 +291,7 @@ const I18N = {
     tabCuisines:"Әлем асханасы", tabPP:"Дұрыс тамақтану", tabVeg:"Вегетариандық", tabBake:"Нан және тоқаш", tabDessert:"Торттар мен десерттер", tabDrinks:"Сусындар", tabSauces:"Тұздықтар мен қыстық дайындама", tabKids:"Балалар мәзірі", tabServing:"Дастарқан безендіру",
     tabFav:"Таңдаулылар", tabBMI:"ДСИ", tabKBJU:"КАМК", tabAccess:"Қолжетімділік", tabStudents:"Шәкірттерім", tabAdmin:"Әкімші",
     noAccessTitle:"Қолжетімділік әзірге жабық", noAccessText:"Рецепттерді ашу үшін «Қолжетімділік» бөліміне өтіңіз.",
-    goAccess:"«Қолжетімділік» бөліміне өту", noRecipes:"Бұл бөлімде әзірге рецепт жоқ.", sessionLost:"Кіру сеансы үзілді. Email мен құпиясөзіңізбен қайта кіріңіз — рецепттер ашылады.", noFav:"Таңдаулылар бос. Сақтау үшін рецепттегі ♡ белгісін басыңыз.",
+    goAccess:"«Қолжетімділік» бөліміне өту", noRecipes:"Бұл бөлімде әзірге рецепт жоқ.", mailNotConfirmed:"Пошта расталмаған", confirmMail:"Поштаны растау", mailConfirmedOk:"Пошта расталды — енді кіре алады.", sessionLost:"Кіру сеансы үзілді. Email мен құпиясөзіңізбен қайта кіріңіз — рецепттер ашылады.", noFav:"Таңдаулылар бос. Сақтау үшін рецепттегі ♡ белгісін басыңыз.",
     min:"мин", kcal:"ккал", perPortion:"бір порцияға", portions:"Порция", ingredients:"Құрамы", steps:"Дайындау",
     total:"барлығы", protein:"Ақуыз", fat:"Май", carbs:"Көмірсу", calories:"Калория", source:"Рецепт дереккөзі",
     back:"← Артқа", g:"г", toTaste:"талғам бойынша",
@@ -754,6 +754,8 @@ async function renderUsers(m, admin){
   const target = admin ? $("admBody") : m;
   target.innerHTML = `<div class="empty">${t("loading")}</div>`;
   const { data, error } = await sb.rpc("kitchen_list_users");
+  let unconf = new Set();
+  if (admin) { const uc = await sb.rpc("kitchen_unconfirmed_ids"); unconf = new Set((uc.data || []).map(x => typeof x === "string" ? x : Object.values(x)[0])); }
   if (error) return target.innerHTML = `<div class="empty">${t("error")}: ${esc(error.message)}</div>`;
   if (!data.length) return target.innerHTML = `<div class="card empty">${t("noStudents")}</div>`;
   const today = new Date(); today.setMonth(today.getMonth()+1);
@@ -763,7 +765,7 @@ async function renderUsers(m, admin){
     ${data.map(u => {
       const ended = !u.has_access && u.access_until ? `${t("endedAt")} ${new Date(new Date(u.access_until).getTime()-1).toLocaleDateString("ru-RU",{timeZone:"UTC"})}` : (!u.has_access && u.access_closed_at ? `${t("closedAt")} ${fmtDT(u.access_closed_at)}` : "");
       const acc = u.has_access ? `<span class="badge ok">${t("active")}</span><br><span class="muted" style="font-size:13px">${esc(periodText(u.access_from, u.access_until, u.access_unlimited))}</span>` : `<span class="badge no">${t("inactive")}</span>${ended ? `<br><span class="muted" style="font-size:13px">${esc(ended)}</span>` : ""}`;
-      return `<tr><td><b>${esc(u.last_name)} ${esc(u.first_name)}</b></td><td>${esc(u.phone||"")}<br><span class="muted">${esc(u.email||"")}</span></td><td style="white-space:nowrap">${esc(fmtDT(u.created_at))}</td>
+      return `<tr><td><b>${esc(u.last_name)} ${esc(u.first_name)}</b></td><td>${esc(u.phone||"")}<br><span class="muted">${esc(u.email||"")}</span>${admin && unconf.has(u.id) ? `<br><span class="badge no">${t("mailNotConfirmed")}</span> <button class="btn small" onclick="confirmEmail('${u.id}')">${t("confirmMail")}</button>` : ""}</td><td style="white-space:nowrap">${esc(fmtDT(u.created_at))}</td>
       ${admin ? `<td><select onchange="setRole('${u.id}',this.value)" style="min-width:110px"><option value="student" ${u.kitchen_role==='student'?'selected':''}>${t("roleStudent")}</option><option value="teacher" ${u.kitchen_role==='teacher'?'selected':''}>${t("roleTeacher")}</option></select></td>` : ""}
       <td>${acc}</td>
       <td><div class="row" style="flex-wrap:nowrap"><select id="t_${u.id}" style="width:140px" onchange="$('d_${u.id}').style.display=this.value==='date'?'':'none'">
@@ -787,6 +789,10 @@ function periodText(from, until, unlimited){
   if (unlimited || !until) return S.lang === "kz" ? (start ? start + " бастап — " : "") + t("unlimited") : (start ? "с " + start + " — " : "") + t("unlimited");
   const end = new Date(new Date(until).getTime() - 1).toLocaleDateString("ru-RU", { timeZone:"UTC" });
   return S.lang === "kz" ? (start ? start + " – " : "") + end : (start ? "с " + start + " " : "") + "по " + end;
+}
+async function confirmEmail(id){
+  const { data } = await sb.rpc("kitchen_confirm_email", { p_user:id });
+  toast(data === "ok" ? t("mailConfirmedOk") : t("error")); renderUsers(null, true);
 }
 async function setAccess(id, admin){
   const term = $("t_" + id).value;
