@@ -249,7 +249,7 @@ const I18N = {
     tabCuisines:"Кухни мира", tabPP:"ПП и здоровое питание", tabVeg:"Вегетарианские", tabBake:"Выпечка и хлеб", tabDessert:"Торты и десерты", tabDrinks:"Напитки", tabSauces:"Соусы и заготовки", tabKids:"Детское меню", tabServing:"Сервировка",
     tabFav:"Избранное", tabBMI:"ИМТ", tabKBJU:"КБЖУ", tabAccess:"Доступ", tabStudents:"Мои ученики", tabAdmin:"Админ",
     noAccessTitle:"Доступ пока закрыт", noAccessText:"Чтобы открыть рецепты, перейдите в раздел «Доступ».",
-    goAccess:"Перейти в «Доступ»", noRecipes:"Рецептов в этом разделе пока нет.", noFav:"В избранном пока пусто. Нажмите ♡ на рецепте, чтобы сохранить его.",
+    goAccess:"Перейти в «Доступ»", noRecipes:"Рецептов в этом разделе пока нет.", sessionLost:"Сеанс входа прервался. Войдите снова со своим email и паролем — рецепты откроются.", noFav:"В избранном пока пусто. Нажмите ♡ на рецепте, чтобы сохранить его.",
     min:"мин", kcal:"ккал", perPortion:"на порцию", portions:"Порций", ingredients:"Ингредиенты", steps:"Приготовление",
     total:"всего", protein:"Белки", fat:"Жиры", carbs:"Углеводы", calories:"Калории", source:"Источник рецепта",
     back:"← Назад", g:"г", toTaste:"по вкусу",
@@ -291,7 +291,7 @@ const I18N = {
     tabCuisines:"Әлем асханасы", tabPP:"Дұрыс тамақтану", tabVeg:"Вегетариандық", tabBake:"Нан және тоқаш", tabDessert:"Торттар мен десерттер", tabDrinks:"Сусындар", tabSauces:"Тұздықтар мен қыстық дайындама", tabKids:"Балалар мәзірі", tabServing:"Дастарқан безендіру",
     tabFav:"Таңдаулылар", tabBMI:"ДСИ", tabKBJU:"КАМК", tabAccess:"Қолжетімділік", tabStudents:"Шәкірттерім", tabAdmin:"Әкімші",
     noAccessTitle:"Қолжетімділік әзірге жабық", noAccessText:"Рецепттерді ашу үшін «Қолжетімділік» бөліміне өтіңіз.",
-    goAccess:"«Қолжетімділік» бөліміне өту", noRecipes:"Бұл бөлімде әзірге рецепт жоқ.", noFav:"Таңдаулылар бос. Сақтау үшін рецепттегі ♡ белгісін басыңыз.",
+    goAccess:"«Қолжетімділік» бөліміне өту", noRecipes:"Бұл бөлімде әзірге рецепт жоқ.", sessionLost:"Кіру сеансы үзілді. Email мен құпиясөзіңізбен қайта кіріңіз — рецепттер ашылады.", noFav:"Таңдаулылар бос. Сақтау үшін рецепттегі ♡ белгісін басыңыз.",
     min:"мин", kcal:"ккал", perPortion:"бір порцияға", portions:"Порция", ingredients:"Құрамы", steps:"Дайындау",
     total:"барлығы", protein:"Ақуыз", fat:"Май", carbs:"Көмірсу", calories:"Калория", source:"Рецепт дереккөзі",
     back:"← Артқа", g:"г", toTaste:"талғам бойынша",
@@ -519,11 +519,26 @@ function noAccessHtml(){
    РЕЦЕПТЫ
    ========================================================= */
 async function loadRecipes(filter){
-  let q = sb.from("kitchen_recipes").select("*, kitchen_recipe_ingredients(grams, product_id)").order("sort_order").order("created_at", { ascending:false });
-  if (!S.isAdmin) q = q.eq("is_published", true);
-  if (filter.sectionIds) q = q.in("section_id", filter.sectionIds);
-  if (filter.ids) q = q.in("id", filter.ids);
-  const { data } = await q; return data || [];
+  const run = async () => {
+    let q = sb.from("kitchen_recipes").select("*, kitchen_recipe_ingredients(grams, product_id)").order("sort_order").order("created_at", { ascending:false });
+    if (!S.isAdmin) q = q.eq("is_published", true);
+    if (filter.sectionIds) q = q.in("section_id", filter.sectionIds);
+    if (filter.ids) q = q.in("id", filter.ids);
+    const { data } = await q; return data || [];
+  };
+  let data = await run();
+  // Если доступ открыт, а рецепты пришли пустыми — значит, браузер потерял вход (бывает во встроенном браузере почты).
+  if (!data.length && S.hasAccess && !filter.ids) {
+    const { data:{ session } } = await sb.auth.getSession();
+    if (!session) { sessionLost(); return []; }
+    try { await sb.auth.refreshSession(); } catch(e){}
+    data = await run();
+    if (!data.length) { const s2 = await sb.auth.getSession(); if (!s2.data.session) { sessionLost(); return []; } }
+  }
+  return data;
+}
+function sessionLost(){
+  S.user = null; authView = "login"; renderAuth(); aMsg(t("sessionLost"));
 }
 function productMap(){ const m = {}; S.products.forEach(p => m[p.id] = p); return m; }
 function kcalPerPortion(r){
